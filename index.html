@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ამბების კომპასი — ინტერაქტიული საკითხავი და ტრივია</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Georgian', sans-serif;
+      background-color: #FFFDF7;
+      color: #1E1B18;
+      margin: 0;
+      padding: 0;
+    }
+    .comic-card {
+      border: 3px solid #1E1B18;
+      box-shadow: 4px 4px 0px #1E1B18;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .comic-btn {
+      border: 2.5px solid #1E1B18;
+      box-shadow: 3px 3px 0px #1E1B18;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .comic-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #1E1B18;
+    }
+    .speech-bubble {
+      position: relative;
+      background: #FFFFFF;
+      border: 2.5px solid #1E1B18;
+      border-radius: 16px;
+      box-shadow: 3px 3px 0px #1E1B18;
+    }
+    .lexicon-word {
+      border-bottom: 2.5px dashed #219EBC;
+      color: #0F6E8C;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .lexicon-word:hover {
+      background-color: #E0F4F8;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const LEXICON = {
+      "კომპასი": {
+        word: "კომპასი",
+        definition: "ხელსაწყო, რომლის ისარიც ყოველთვის ჩრდილოეთისკენ იყურება და მოგზაურებს გზის გაგნებაში ეხმარება.",
+        icon: "🧭"
+      },
+      "ლაბირინთი": {
+        word: "ლაბირინთი",
+        definition: "რთული და ჩახლართული ბილიკების ქსელი, საიდანაც გამოსასვლელის პოვნას დაკვირვება სჭირდება.",
+        icon: "🌀"
+      },
+      "მანუსკრიპტი": {
+        word: "მანუსკრიპტი",
+        definition: "ძველი ხელნაწერი წიგნი ან გრაგნილი, რომელიც საბეჭდი მანქანის გამოგონებამდე იქმნებოდა.",
+        icon: "📜"
+      },
+      "ობსერვატორია": {
+        word: "ობსერვატორია",
+        definition: "სპეციალური შენობა დიდი ტელესკოპებით, საიდანაც მეცნიერები ვარსკვლავებსა და პლანეტებს აკვირდებიან.",
+        icon: "🔭"
+      }
+    };
+
+    const STORY_DATA = {
+      id: "star_compass",
+      title: "დაკარგული ვარსკვლავების კომპასი",
+      author: "თანამედროვე ქართული სათავგადასავლო კომიქსი",
+      nodes: {
+        start: {
+          id: "start",
+          panels: [
+            {
+              panelId: 1,
+              sceneEmoji: "🏛️✨",
+              bg: "bg-amber-50",
+              speaker: "ლიზი",
+              textParts: [
+                "სკოლის ძველ ბიბლიოთეკაში მტვრიანი ",
+                { lexicon: "მანუსკრიპტი" },
+                " ვიპოვე! შიგნით უცნაური რუკა ხატია."
+              ],
+              audioText: "სკოლის ძველ ბიბლიოთეკაში მტვრიანი მანუსკრიპტი ვიპოვე! შიგნით უცნაური რუკა ხატია."
+            },
+            {
+              panelId: 2,
+              sceneEmoji: "🧭🌟",
+              bg: "bg-sky-50",
+              speaker: "სანდრო",
+              textParts: [
+                "შეხედე! რუკის გვერდით ვერცხლის ",
+                { lexicon: "კომპასი" },
+                " დევს, მაგრამ ისარი ჩრდილოეთის ნაცვლად ძველი ობსერვატორიისკენ იშვერს თითს."
+              ],
+              audioText: "შეხედე! რუკის გვერდით ვერცხლის კომპასი დევს, მაგრამ ისარი ჩრდილოეთის ნაცვლად ძველი ობსერვატორიისკენ იშვერს თითს."
+            }
+          ],
+          choices: [
+            { label: "🔭 წავიდეთ ძველ ობსერვატორიაში ისრის მიმართულებით", nextNode: "observatory" },
+            { label: "🌀 ჯერ ბიბლიოთეკის სარდაფის ლაბირინთი შევამოწმოთ", nextNode: "labyrinth" }
+          ]
+        },
+        observatory: {
+          id: "observatory",
+          panels: [
+            {
+              panelId: 3,
+              sceneEmoji: "🔭🌌",
+              bg: "bg-indigo-50",
+              speaker: "ლიზი",
+              textParts: [
+                "ეს ",
+                { lexicon: "ობსერვატორია" },
+                " მთის წვერზე დგას. დიდი ტელესკოპის ლინზაში კომპასის ანარეკლი გამოჩნდა!"
+              ],
+              audioText: "ეს ობსერვატორია მთის წვერზე დგას. დიდი ტელესკოპის ლინზაში კომპასის ანარეკლი გამოჩნდა!"
+            },
+            {
+              panelId: 4,
+              sceneEmoji: "🌠📖",
+              bg: "bg-emerald-50",
+              speaker: "სანდრო",
+              textParts: [
+                "ანარეკლმა კედელზე საიდუმლო თარო გაანათა — აქ დაკარგული თანავარსკვლავედების წიგნი ინახებოდა! მისია შესრულებულია!"
+              ],
+              audioText: "ანარეკლმა კედელზე საიდუმლო თარო გაანათა — აქ დაკარგული თანავარსკვლავედების წიგნი ინახებოდა! მისია შესრულებულია!"
+            }
+          ],
+          isEnding: true,
+          endingTitle: "ფინალი #1: ვარსკვლავთმრიცხველთა საიდუმლო"
+        },
+        labyrinth: {
+          id: "labyrinth",
+          panels: [
+            {
+              panelId: 5,
+              sceneEmoji: "🕯️🌀",
+              bg: "bg-orange-50",
+              speaker: "სანდრო",
+              textParts: [
+                "წიგნის თაროებს მიღმა ნამდვილი ",
+                { lexicon: "ლაბირინთი" },
+                " აღმოჩნდა! კომპასის ისარი აქ ლურჯად ანათებს."
+              ],
+              audioText: "წიგნის თაროებს მიღმა ნამდვილი ლაბირინთი აღმოჩნდა! კომპასის ისარი აქ ლურჯად ანათებს."
+            },
+            {
+              panelId: 6,
+              sceneEmoji: "🗝️📚",
+              bg: "bg-emerald-50",
+              speaker: "ლიზი",
+              textParts: [
+                "ლურჯმა შუქმა პირდაპირ მთავარი ბიბლიოთეკარის დღიურთან მიგვიყვანა. ახლა სკოლის ყველა საიდუმლო ვიცით!"
+              ],
+              audioText: "ლურჯმა შუქმა პირდაპირ მთავარი ბიბლიოთეკარის დღიურთან მიგვიყვანა. ახლა სკოლის ყველა საიდუმლო ვიცით!"
+            }
+          ],
+          isEnding: true,
+          endingTitle: "ფინალი #2: მიწისქვეშა ბიბლიოთეკის მცველები"
+        }
+      }
+    };
+
+    const TRIVIA_BY_LEVEL = {
+      G1_2: [
+        {
+          category: "დეტალების დეტექტივი",
+          question: "რა იპოვა ლიზიმ სკოლის ძველ ბიბლიოთეკაში?",
+          options: ["ძველი მანუსკრიპტი რუკით", "კოსმოსური ხომალდი", "სათამაშო მატარებელი"],
+          correctIndex: 0,
+          hint: "გაიხსენე პირველი კადრი: რა ეჭირა ხელში ლიზის ბიბლიოთეკაში?"
+        },
+        {
+          category: "სიტყვების ოსტატი",
+          question: "რას აკეთებს კომპასი?",
+          options: ["გზის გაგნებაში გვეხმარება", "მუსიკას უკრავს", "საჭმელს ამზადებს"],
+          correctIndex: 0,
+          hint: "დააკვირდი კომპასის ისარს — ის მოგზაურებს მიმართულებას აჩვენებს."
+        }
+      ],
+      G3_4: [
+        {
+          category: "დეტალების დეტექტივი",
+          question: "საით იშვერდა თითს ვერცხლის კომპასის ისარი ჩრდილოეთის ნაცვლად?",
+          options: ["სკოლის ეზოსკენ", "ძველი ობსერვატორიისკენ", "მდინარისკენ"],
+          correctIndex: 1,
+          hint: "გადახედე მეორე პანელს, სადაც სანდრო კომპასს აკვირდება."
+        },
+        {
+          category: "სიტყვების ოსტატი",
+          question: "რას ნიშნავს სიტყვა „მანუსკრიპტი“?",
+          options: ["ძველ ხელნაწერ წიგნს", "თანამედროვე კომპიუტერს", "ვარსკვლავების რუკას"],
+          correctIndex: 0,
+          hint: "ეს სიტყვა საბეჭდი მანქანის გამოგონებამდე შექმნილ წიგნებს აღნიშნავს."
+        }
+      ],
+      G5_6: [
+        {
+          category: "ანალიტიკური კითხვა",
+          question: "რატომ არის ვერცხლის კომპასი განსაკუთრებული ამ მოთხრობაში?",
+          options: [
+            "ის ჩრდილოეთის ნაცვლად საიდუმლო ადგილებისკენ მიუთითებს",
+            "ის მხოლოდ ღამით მუშაობს",
+            "ის ოქროს მონეტებს პოულობს"
+          ],
+          correctIndex: 0,
+          hint: "შეადარე ჩვეულებრივი კომპასის ფუნქცია და სანდროს აღმოჩენა მეორე კადრში."
+        },
+        {
+          category: "სიტყვების ოსტატი",
+          question: "რომელი ხელსაწყო გამოიყენება ობსერვატორიაში ციურ სხეულებზე დასაკვირვებლად?",
+          options: ["მიკროსკოპი", "ტელესკოპი", "ბარომეტრი"],
+          correctIndex: 1,
+          hint: "გაიხსენე რა იდგა მთის წვერზე მდებარე შენობაში."
+        }
+      ]
+    };
+
+    const SHOP_ITEMS = [
+      { id: "hat_detective", name: "დეტექტივის ქუდი", type: "avatar", icon: "🕵️", cost: 15 },
+      { id: "pet_owl", name: "მენტორი ბუ „ბუბუ“", type: "avatar", icon: "🦉", cost: 20 },
+      { id: "room_telescope", name: "ოთახის ტელესკოპი", type: "room", icon: "🔭", cost: 25 },
+      { id: "room_beanbag", name: "მყუდრო პუფი", type: "room", icon: "🛋️", cost: 15 },
+      { id: "bonus_chapter", name: "ბონუს-კომიქსი: „მთვარის მატარებელი“", type: "story", icon: "🌙", cost: 30 }
+    ];
+
+    function App() {
+      const [activeTab, setActiveTab] = useState("room"); // room | comic | trivia | shop | words | parent
+      const [gradeLevel, setGradeLevel] = useState("G3_4");
+      const [stars, setStars] = useState(35);
+
+      // ავატარი და ოთახი
+      const [avatarIcon, setAvatarIcon] = useState("🦊");
+      const [ownedItems, setOwnedItems] = useState(["room_beanbag"]);
+      const [completedBooks, setCompletedBooks] = useState(["ზღაპარი მზის სხივზე"]);
+
+      // კომიქსის მდგომარეობა
+      const [currentNodeId, setCurrentNodeId] = useState("start");
+      const [selectedLexicon, setSelectedLexicon] = useState(null);
+      const [collectedWords, setCollectedWords] = useState(["კომპასი"]);
+      const [speakingPanel, setSpeakingPanel] = useState(null);
+
+      // ასინქრონული ტრივია
+      const [qIndex, setQIndex] = useState(0);
+      const [teamProgress, setTeamProgress] = useState(2); // ნინომ უკვე უპასუხა 2 კითხვას
+      const [mentorHint, setMentorHint] = useState(null);
+      const [answeredCorrectly, setAnsweredCorrectly] = useState(false);
+      const [triviaFinished, setTriviaFinished] = useState(false);
+
+      // მოსწავლის შექმნილი კითხვა (UGC)
+      const [customQ, setCustomQ] = useState("");
+      const [customAns, setCustomAns] = useState("");
+      const [customSent, setCustomSent] = useState(false);
+
+      // მშობლის პანელი
+      const [friendRequests, setFriendRequests] = useState([
+        { id: 1, name: "მამაცი ლომი #18 (გიორგი)", status: "PENDING" }
+      ]);
+
+      const currentNode = STORY_DATA.nodes[currentNodeId];
+      const questions = TRIVIA_BY_LEVEL[gradeLevel];
+      const currentQ = questions[qIndex];
+
+      const handleReadAloud = (panelId, text) => {
+        setSpeakingPanel(panelId);
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.onend = () => setSpeakingPanel(null);
+          window.speechSynthesis.speak(utterance);
+        }
+        setTimeout(() => setSpeakingPanel(null), 2500);
+      };
+
+      const handleCollectWord = (wordKey) => {
+        if (!collectedWords.includes(wordKey)) {
+          setCollectedWords([...collectedWords, wordKey]);
+          setStars((s) => s + 5);
+        }
+        setSelectedLexicon(null);
+      };
+
+      const handleFinishStory = () => {
+        if (!completedBooks.includes(STORY_DATA.title)) {
+          setCompletedBooks([...completedBooks, STORY_DATA.title]);
+          setStars((s) => s + 15);
+        }
+        setActiveTab("trivia");
+      };
+
+      const handleTriviaAnswer = (idx) => {
+        if (answeredCorrectly) return;
+        if (idx === currentQ.correctIndex) {
+          const reward = mentorHint ? 8 : 10;
+          setStars((s) => s + reward);
+          setTeamProgress((p) => Math.min(4, p + 1));
+          setAnsweredCorrectly(true);
+          setMentorHint(null);
+        } else {
+          setMentorHint(currentQ.hint);
+        }
+      };
+
+      const handleNextQuestion = () => {
+        if (qIndex + 1 < questions.length) {
+          setQIndex(qIndex + 1);
+          setAnsweredCorrectly(false);
+          setMentorHint(null);
+        } else {
+          setTriviaFinished(true);
+        }
+      };
+
+      const handleBuyItem = (item) => {
+        if (ownedItems.includes(item.id) || stars < item.cost) return;
+        setStars((s) => s - item.cost);
+        setOwnedItems([...ownedItems, item.id]);
+      };
+
+      const handleSendCustomQ = (e) => {
+        e.preventDefault();
+        if (!customQ.trim() || !customAns.trim()) return;
+        setCustomSent(true);
+        setStars((s) => s + 5);
+      };
+
+      return (
+        <div className="min-h-screen pb-16">
+          {/* ზედა პანელი */}
+          <header className="bg-amber-300 border-b-4 border-[#1E1B18] px-4 py-3 sticky top-0 z-20">
+            <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-3xl">🧭</span>
+                <div>
+                  <h1 className="font-black text-xl tracking-tight">ამბების კომპასი</h1>
+                  <p className="text-xs font-semibold text-stone-800">ინტერაქტიული საკითხავი კლუბი</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <select
+                  value={gradeLevel}
+                  onChange={(e) => {
+                    setGradeLevel(e.target.value);
+                    setQIndex(0);
+                    setAnsweredCorrectly(false);
+                    setMentorHint(null);
+                    setTriviaFinished(false);
+                  }}
+                  className="bg-white border-2 border-[#1E1B18] rounded-xl px-2.5 py-1 text-xs font-bold cursor-pointer"
+                >
+                  <option value="G1_2">I–II კლასი</option>
+                  <option value="G3_4">III–IV კლასი</option>
+                  <option value="G5_6">V–VI კლასი</option>
+                </select>
+
+                <div className="bg-white comic-btn px-3 py-1 rounded-full flex items-center gap-1.5 font-black text-sm">
+                  <span>⭐</span>
+                  <span>{stars}</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* ნავიგაცია */}
+          <nav className="max-w-4xl mx-auto px-4 pt-4">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "room", label: "🏠 წიგნის კუთხე" },
+                { id: "comic", label: "📖 კომიქსი" },
+                { id: "trivia", label: "🎯 გუნდური ტრივია" },
+                { id: "words", label: `🃏 სიტყვები (${collectedWords.length})` },
+                { id: "shop", label: "🛍️ მაღაზია" },
+                { id: "parent", label: "🛡️ მშობლის პანელი" }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`comic-btn px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+                    activeTab === tab.id ? "bg-[#FFB703]" : "bg-white hover:bg-amber-50"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* მთავარი კონტენტი */}
+          <main className="max-w-4xl mx-auto px-4 pt-6">
+            {/* 1. წიგნის კუთხე და ავატარი */}
+            {activeTab === "room" && (
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="comic-card bg-sky-50 rounded-2xl p-5">
+                  <h2 className="font-black text-lg mb-3">ჩემი ავატარი და წიგნის კუთხე</h2>
+                  <div className="bg-white border-2 border-[#1E1B18] rounded-xl p-6 text-center relative min-h-[200px] flex flex-col items-center justify-center">
+                    <div className="text-6xl mb-2">{avatarIcon}</div>
+                    <p className="font-bold text-sm bg-amber-200 px-3 py-1 rounded-full border border-[#1E1B18]">
+                      მამაცი მკვლევარი #42
+                    </p>
+                    <div className="flex gap-3 mt-4 text-3xl">
+                      {ownedItems.includes("hat_detective") && <span title="დეტექტივის ქუდი">🕵️</span>}
+                      {ownedItems.includes("pet_owl") && <span title="მენტორი ბუ">🦉</span>}
+                      {ownedItems.includes("room_telescope") && <span title="ტელესკოპი">🔭</span>}
+                      {ownedItems.includes("room_beanbag") && <span title="მყუდრო პუფი">🛋️</span>}
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between">
+                    <span className="text-xs font-bold">აირჩიე გმირი:</span>
+                    <div className="flex gap-2">
+                      {["🦊", "🐻", "🐰", "🤖"].map((emo) => (
+                        <button
+                          key={emo}
+                          onClick={() => setAvatarIcon(emo)}
+                          className={`comic-btn w-10 h-10 rounded-xl text-xl flex items-center justify-center ${
+                            avatarIcon === emo ? "bg-amber-300" : "bg-white"
+                          }`}
+                        >
+                          {emo}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="comic-card bg-amber-50 rounded-2xl p-5 flex flex-col justify-between">
+                  <div>
+                    <h2 className="font-black text-lg mb-2">📚 წაკითხული წიგნების თარო</h2>
+                    <p className="text-xs text-stone-700 mb-4">
+                      ყოველი დასრულებული კომიქსი ავტომატურად იდება შენს თაროზე:
+                    </p>
+                    <div className="space-y-2.5">
+                      {completedBooks.map((book, idx) => (
+                        <div
+                          key={idx}
+                          className="bg-white border-2 border-[#1E1B18] rounded-xl p-3 flex items-center justify-between"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-2xl">📕</span>
+                            <span className="font-bold text-sm">{book}</span>
+                          </div>
+                          <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">
+                            წაკითხულია
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setActiveTab("comic")}
+                    className="comic-btn bg-[#FB8500] text-white font-black py-3 rounded-xl mt-6 w-full cursor-pointer"
+                  >
+                    ახალი კომიქსის კითხვა →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 2. ინტერაქტიული კომიქსი */}
+            {activeTab === "comic" && (
+              <div className="space-y-5">
+                <div className="comic-card bg-white rounded-2xl p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-stone-200 pb-3 mb-4">
+                    <div>
+                      <span className="text-xs font-bold uppercase text-sky-700">{STORY_DATA.author}</span>
+                      <h2 className="font-black text-xl">{STORY_DATA.title}</h2>
+                    </div>
+                    <button
+                      onClick={() => setCurrentNodeId("start")}
+                      className="comic-btn bg-stone-100 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      🔄 თავიდან დაწყება
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-stone-600 mb-4">
+                    💡 დააჭირე <span className="lexicon-word">ლურჯად ხაზგასმულ სიტყვებს</span> განმარტების სანახავად ან მოუსმინე მსახიობის გახმოვანებას.
+                  </p>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {currentNode.panels.map((panel) => (
+                      <div key={panel.panelId} className={`comic-card ${panel.bg} rounded-xl p-4 flex flex-col justify-between`}>
+                        <div>
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="bg-[#1E1B18] text-white text-xs font-bold px-2.5 py-0.5 rounded-md">
+                              კადრი #{panel.panelId}
+                            </span>
+                            <button
+                              onClick={() => handleReadAloud(panel.panelId, panel.audioText)}
+                              className={`comic-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                                speakingPanel === panel.panelId ? "bg-amber-300" : "bg-white"
+                              }`}
+                            >
+                              {speakingPanel === panel.panelId ? "🔊 ისმის..." : "🔈 მოსმენა"}
+                            </button>
+                          </div>
+
+                          <div className="text-5xl text-center py-4">{panel.sceneEmoji}</div>
+
+                          <div className="speech-bubble p-3.5 mt-2">
+                            <span className="text-xs font-black text-orange-600 block mb-1">{panel.speaker}:</span>
+                            <p className="text-sm leading-relaxed">
+                              {panel.textParts.map((part, i) =>
+                                typeof part === "string" ? (
+                                  <span key={i}>{part}</span>
+                                ) : (
+                                  <span
+                                    key={i}
+                                    onClick={() => setSelectedLexicon(LEXICON[part.lexicon])}
+                                    className="lexicon-word"
+                                  >
+                                    {part.lexicon}
+                                  </span>
+                                )
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* განშტოებადი არჩევანი ან ფინალი */}
+                  <div className="mt-6 pt-4 border-t-2 border-stone-200">
+                    {!currentNode.isEnding ? (
+                      <div>
+                        <h3 className="font-black text-base mb-3">🧭 საით წავიდნენ გმირები? აირჩიე გზა:</h3>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          {currentNode.choices.map((ch, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => setCurrentNodeId(ch.nextNode)}
+                              className="comic-btn bg-amber-200 hover:bg-amber-300 p-3.5 rounded-xl text-left font-bold text-sm cursor-pointer"
+                            >
+                              {ch.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-emerald-100 border-2 border-[#1E1B18] rounded-xl p-4 text-center">
+                        <p className="font-black text-lg text-emerald-900 mb-1">🎉 {currentNode.endingTitle}</p>
+                        <p className="text-xs text-emerald-800 mb-3">
+                          შეგიძლია თავიდან დაიწყო და მეორე გზაც გამოიკვლიო, ან გადახვიდე გუნდურ ტრივიაზე!
+                        </p>
+                        <button
+                          onClick={handleFinishStory}
+                          className="comic-btn bg-[#2A9D8F] text-white font-black px-5 py-2.5 rounded-xl text-sm cursor-pointer"
+                        >
+                          წიგნის თაროზე დადება და ტრივიაზე გადასვლა (+15 ⭐) →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. ასინქრონული გუნდური ტრივია */}
+            {activeTab === "trivia" && (
+              <div className="space-y-5">
+                <div className="comic-card bg-white rounded-2xl p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h2 className="font-black text-xl">🎯 ასინქრონული გუნდური ტრივია</h2>
+                      <p className="text-xs text-stone-600">
+                        წამზომის გარეშე! შენი კლასის ({gradeLevel.replace("G", "").replace("_", "–")}) შესაბამისი კითხვები
+                      </p>
+                    </div>
+                    <div className="bg-sky-100 border-2 border-[#1E1B18] px-3 py-1.5 rounded-xl text-xs font-bold">
+                      გუნდური გასაღები: {teamProgress} / 4 🔑
+                    </div>
+                  </div>
+
+                  {/* გუნდის წევრების სტატუსი */}
+                  <div className="bg-amber-50 border-2 border-[#1E1B18] rounded-xl p-3 mb-5 flex flex-wrap gap-3 text-xs font-bold">
+                    <span className="bg-emerald-200 px-2.5 py-1 rounded-lg border border-[#1E1B18]">
+                      ✅ ნინო (II კლასი): 2/2 შესრულებულია
+                    </span>
+                    <span className="bg-amber-200 px-2.5 py-1 rounded-lg border border-[#1E1B18]">
+                      ⏳ შენი სვლა: კითხვა {qIndex + 1}/{questions.length}
+                    </span>
+                  </div>
+
+                  {!triviaFinished ? (
+                    <div>
+                      <span className="inline-block bg-purple-200 border border-[#1E1B18] text-xs font-bold px-2.5 py-0.5 rounded-md mb-2">
+                        {currentQ.category}
+                      </span>
+                      <h3 className="font-black text-lg mb-4">{currentQ.question}</h3>
+
+                      <div className="space-y-2.5">
+                        {currentQ.options.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => handleTriviaAnswer(idx)}
+                            className={`comic-btn w-full text-left p-3.5 rounded-xl font-bold text-sm cursor-pointer ${
+                              answeredCorrectly && idx === currentQ.correctIndex
+                                ? "bg-emerald-300"
+                                : "bg-white hover:bg-amber-50"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* მენტორის უკუკავშირი (წითელი შეცდომის გარეშე) */}
+                      {mentorHint && !answeredCorrectly && (
+                        <div className="mt-4 bg-purple-100 border-2 border-[#1E1B18] rounded-xl p-4 flex items-start gap-3">
+                          <span className="text-3xl">🦉</span>
+                          <div>
+                            <p className="font-black text-sm text-purple-900">მენტორი ბუბუ გირჩევს:</p>
+                            <p className="text-xs text-purple-950 mt-0.5">
+                              „კარგი მცდელობაა! ქულა არ დაგკლებია — სცადე კიდევ ერთხელ: {mentorHint}“
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {answeredCorrectly && (
+                        <div className="mt-4 flex items-center justify-between bg-emerald-100 border-2 border-[#1E1B18] rounded-xl p-3">
+                          <span className="font-black text-sm text-emerald-900">
+                            🌟 ყოჩაღ! გუნდურ გასაღებს ქულა შეემატა!
+                          </span>
+                          <button
+                            onClick={handleNextQuestion}
+                            className="comic-btn bg-[#FFB703] px-4 py-1.5 rounded-xl text-xs font-black cursor-pointer"
+                          >
+                            შემდეგი კითხვა →
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="bg-emerald-100 border-2 border-[#1E1B18] rounded-xl p-4 text-center">
+                        <p className="font-black text-lg">🏆 შენი სვლა დასრულდა! გუნდური გასაღები სავსეა!</p>
+                        <p className="text-xs mt-1">ნინოსაც გაეგზავნა შეტყობინება საერთო გამარჯვების შესახებ.</p>
+                      </div>
+
+                      {/* მოსწავლის მიერ კითხვის შექმნა */}
+                      <form onSubmit={handleSendCustomQ} className="bg-sky-50 border-2 border-[#1E1B18] rounded-xl p-4">
+                        <h4 className="font-black text-sm mb-2">✍️ შეადგინე შენი კითხვა ნინოსთვის (+5 ⭐)</h4>
+                        {!customSent ? (
+                          <div className="space-y-2.5">
+                            <input
+                              type="text"
+                              placeholder="დაწერე კითხვა მოთხრობიდან..."
+                              value={customQ}
+                              onChange={(e) => setCustomQ(e.target.value)}
+                              className="w-full border-2 border-[#1E1B18] rounded-lg px-3 py-2 text-xs bg-white"
+                            />
+                            <input
+                              type="text"
+                              placeholder="სწორი პასუხი..."
+                              value={customAns}
+                              onChange={(e) => setCustomAns(e.target.value)}
+                              className="w-full border-2 border-[#1E1B18] rounded-lg px-3 py-2 text-xs bg-white"
+                            />
+                            <button
+                              type="submit"
+                              className="comic-btn bg-[#219EBC] text-white px-4 py-2 rounded-xl text-xs font-black cursor-pointer"
+                            >
+                              მეგობრისთვის გაგზავნა
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs font-bold text-emerald-800">
+                            ✅ კითხვა შემოწმდა ავტომატური ფილტრით და გაეგზავნა ნინოს!
+                          </p>
+                        )}
+                      </form>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 4. სიტყვების ალბომი */}
+            {activeTab === "words" && (
+              <div className="comic-card bg-white rounded-2xl p-5">
+                <h2 className="font-black text-xl mb-1">🃏 საკოლექციო სიტყვების ბარათები</h2>
+                <p className="text-xs text-stone-600 mb-4">კითხვისას აღმოჩენილი და შენახული ახალი სიტყვები:</p>
+                <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {collectedWords.map((wKey) => {
+                    const item = LEXICON[wKey];
+                    if (!item) return null;
+                    return (
+                      <div key={wKey} className="comic-card bg-amber-50 rounded-xl p-4">
+                        <div className="text-4xl mb-2">{item.icon}</div>
+                        <h3 className="font-black text-base">{item.word}</h3>
+                        <p className="text-xs text-stone-700 mt-1 leading-relaxed">{item.definition}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 5. გამჭვირვალე მაღაზია (Anti-Gambling) */}
+            {activeTab === "shop" && (
+              <div className="comic-card bg-white rounded-2xl p-5">
+                <div className="mb-4">
+                  <h2 className="font-black text-xl">🛍️ გამჭვირვალე ჯილდოების ვიტრინა</h2>
+                  <p className="text-xs text-stone-600">
+                    ზუსტად ხედავ, რა რამდენი ვარსკვლავი ღირს — არანაირი შემთხვევითი ყუთები!
+                  </p>
+                </div>
+                <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {SHOP_ITEMS.map((item) => {
+                    const isOwned = ownedItems.includes(item.id);
+                    const canAfford = stars >= item.cost;
+                    return (
+                      <div key={item.id} className="comic-card bg-amber-50 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                          <div className="text-4xl mb-2">{item.icon}</div>
+                          <h3 className="font-black text-sm">{item.name}</h3>
+                        </div>
+                        <button
+                          disabled={isOwned || !canAfford}
+                          onClick={() => handleBuyItem(item)}
+                          className={`comic-btn mt-4 py-2 rounded-xl text-xs font-black cursor-pointer ${
+                            isOwned
+                              ? "bg-emerald-200 text-emerald-900"
+                              : canAfford
+                              ? "bg-[#FFB703]"
+                              : "bg-stone-200 text-stone-500 cursor-not-allowed"
+                          }`}
+                        >
+                          {isOwned ? "✓ შეძენილია" : `გახსნა (${item.cost} ⭐)`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 6. მშობლის უსაფრთხოების პანელი */}
+            {activeTab === "parent" && (
+              <div className="comic-card bg-white rounded-2xl p-5 space-y-5">
+                <div>
+                  <h2 className="font-black text-xl">🛡️ მშობლის პანელი (ზეწოლის გარეშე)</h2>
+                  <p className="text-xs text-stone-600">
+                    აქ არ არის ნიშნები და შედარებები — მხოლოდ ბავშვის ინტერესები და უსაფრთხო კონტაქტები.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <div className="bg-sky-50 border-2 border-[#1E1B18] rounded-xl p-3">
+                    <span className="text-xs text-stone-600 block">წაკითხული წიგნები</span>
+                    <span className="font-black text-2xl">{completedBooks.length}</span>
+                  </div>
+                  <div className="bg-amber-50 border-2 border-[#1E1B18] rounded-xl p-3">
+                    <span className="text-xs text-stone-600 block">ნასწავლი სიტყვები</span>
+                    <span className="font-black text-2xl">{collectedWords.length}</span>
+                  </div>
+                  <div className="bg-emerald-50 border-2 border-[#1E1B18] rounded-xl p-3">
+                    <span className="text-xs text-stone-600 block">საყვარელი ჟანრი</span>
+                    <span className="font-black text-base">სათავგადასავლო</span>
+                  </div>
+                </div>
+
+                <div className="border-t-2 border-stone-200 pt-4">
+                  <h3 className="font-black text-sm mb-2">მეგობრობის მოთხოვნების დადასტურება</h3>
+                  {friendRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="bg-amber-50 border-2 border-[#1E1B18] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="text-xs font-bold">{req.name}</span>
+                      {req.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() =>
+                              setFriendRequests([{ ...req, status: "APPROVED" }])
+                            }
+                            className="comic-btn bg-emerald-300 px-3 py-1 rounded-lg text-xs font-black cursor-pointer"
+                          >
+                            ✓ დადასტურება
+                          </button>
+                          <button
+                            onClick={() =>
+                              setFriendRequests([{ ...req, status: "REJECTED" }])
+                            }
+                            className="comic-btn bg-stone-200 px-3 py-1 rounded-lg text-xs font-bold cursor-pointer"
+                          >
+                            უარყოფა
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-black text-emerald-800">
+                          {req.status === "APPROVED" ? "✅ დადასტურებულია" : "❌ უარყოფილია"}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* ლექსიკონის ბარათის მოდალი */}
+          {selectedLexicon && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+              <div className="comic-card bg-white rounded-2xl p-6 max-w-sm w-full text-center">
+                <div className="text-5xl mb-2">{selectedLexicon.icon}</div>
+                <h3 className="font-black text-xl mb-2">{selectedLexicon.word}</h3>
+                <p className="text-sm text-stone-700 leading-relaxed mb-4">{selectedLexicon.definition}</p>
+                <div className="flex gap-2 justify-center">
+                  <button
+                    onClick={() => handleCollectWord(selectedLexicon.word)}
+                    className="comic-btn bg-[#FFB703] px-4 py-2 rounded-xl text-xs font-black cursor-pointer"
+                  >
+                    {collectedWords.includes(selectedLexicon.word)
+                      ? "✓ უკვე ალბომშია"
+                      : "🃏 ალბომში შენახვა (+5 ⭐)"}
+                  </button>
+                  <button
+                    onClick={() => setSelectedLexicon(null)}
+                    className="comic-btn bg-stone-100 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    დახურვა
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
