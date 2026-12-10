@@ -1,0 +1,77 @@
+-- 1. მშობლის ანგარიში (COPPA / GDPR-K შესაბამისობისთვის)
+CREATE TABLE parents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    consent_verified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 2. მოსწავლის პროფილი
+CREATE TABLE students (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    parent_id UUID REFERENCES parents(id) ON DELETE CASCADE,
+    nickname VARCHAR(50) NOT NULL, -- ნამდვილი სახელი/გვარი არ ინახება საჯაროდ
+    grade_level VARCHAR(10) CHECK (grade_level IN ('G1_2', 'G3_4', 'G5_6')),
+    stars_balance INT DEFAULT 0 CHECK (stars_balance >= 0),
+    avatar_config JSONB NOT NULL DEFAULT '{}',
+    room_config JSONB NOT NULL DEFAULT '{}',
+    friend_code VARCHAR(12) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 3. მეგობრობა (მხოლოდ მშობლის დადასტურებით)
+CREATE TABLE friendships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    requester_id UUID REFERENCES students(id),
+    addressee_id UUID REFERENCES students(id),
+    status VARCHAR(20) CHECK (status IN ('PENDING_PARENT', 'APPROVED', 'REJECTED')),
+    approved_by_parent_id UUID REFERENCES parents(id),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 4. კომიქს-მოთხრობები და განშტოებადი კვანძები
+CREATE TABLE stories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(200) NOT NULL,
+    author_name VARCHAR(150),
+    category VARCHAR(50), -- 'GEORGIAN_MODERN', 'WORLD_CLASSIC'
+    unlock_cost INT DEFAULT 0, -- 0 = უფასო, >0 = ქულებით გასახსნელი
+    cover_image_url TEXT NOT NULL
+);
+
+CREATE TABLE story_nodes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id UUID REFERENCES stories(id) ON DELETE CASCADE,
+    node_order INT NOT NULL,
+    is_ending BOOLEAN DEFAULT FALSE,
+    panels JSONB NOT NULL, -- [{panel_id, image_url, audio_url, text_by_level: {G1_2, G3_4, G5_6}, lexicon: []}]
+    choices JSONB DEFAULT '[]' -- [{label, target_node_id}]
+);
+
+-- 5. ასინქრონული გუნდური ტრივია
+CREATE TABLE trivia_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id UUID REFERENCES stories(id),
+    status VARCHAR(20) CHECK (status IN ('ACTIVE', 'COMPLETED')),
+    team_progress INT DEFAULT 0,
+    target_goal INT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE trivia_participants (
+    session_id UUID REFERENCES trivia_sessions(id) ON DELETE CASCADE,
+    student_id UUID REFERENCES students(id),
+    questions_answered INT DEFAULT 0,
+    custom_question JSONB, -- მოსწავლის შექმნილი კითხვა მეგობრებისთვის
+    PRIMARY KEY (session_id, student_id)
+);
+
+-- 6. საკოლექციო სიტყვების ბარათები
+CREATE TABLE student_word_cards (
+    student_id UUID REFERENCES students(id) ON DELETE CASCADE,
+    word VARCHAR(100) NOT NULL,
+    definition TEXT NOT NULL,
+    illustration_url TEXT,
+    collected_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (student_id, word)
+);
